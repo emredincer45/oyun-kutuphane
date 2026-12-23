@@ -1,3 +1,4 @@
+import os
 import sqlite3
 
 from flask import Flask, redirect, render_template, request, session, url_for
@@ -7,36 +8,34 @@ app = Flask(__name__)
 app.secret_key = "oyunkutuphanesi123"
 app.config["VERITABANI"] = "oyun.db"
 
-OYUNLAR = [
-    {
-        "id": 1,
-        "ad": "Sis Hattı",
-        "aciklama": "Son tren gittikten sonra istasyonun ışıkları yeniden yandı.",
-        "fiyat": 49,
-        "resim": "sis.webp",
-    },
-    {
-        "id": 2,
-        "ad": "Gece Vardiyası",
-        "aciklama": "Yağmurlu bir gecede son paketi gün doğmadan limana yetiştir.",
-        "fiyat": 39,
-        "resim": "gece.webp",
-    },
-    {
-        "id": 3,
-        "ad": "Kızıl Ufuk",
-        "aciklama": "Kum fırtınasında kaybolan araştırma istasyonunu bul.",
-        "fiyat": 59,
-        "resim": "kizil.webp",
-    },
-    {
-        "id": 4,
-        "ad": "Kayıp Atlas",
-        "aciklama": "Eski haritanın eksik parçalarını ormandaki kalıntılarda ara.",
-        "fiyat": 45,
-        "resim": "atlas.webp",
-    },
+BASLANGIC_OYUNLARI = [
+    (
+        "Sis Hattı",
+        "Son tren gittikten sonra istasyonun ışıkları yeniden yandı.",
+        49,
+        "sis.webp",
+    ),
+    (
+        "Gece Vardiyası",
+        "Yağmurlu bir gecede son paketi gün doğmadan limana yetiştir.",
+        39,
+        "gece.webp",
+    ),
+    (
+        "Kızıl Ufuk",
+        "Kum fırtınasında kaybolan araştırma istasyonunu bul.",
+        59,
+        "kizil.webp",
+    ),
+    (
+        "Kayıp Atlas",
+        "Eski haritanın eksik parçalarını ormandaki kalıntılarda ara.",
+        45,
+        "atlas.webp",
+    ),
 ]
+
+YETKI_YOK = "Bu sayfayı sadece yönetici açabilir."
 
 
 def baglan():
@@ -46,6 +45,9 @@ def baglan():
 
 
 def tablolari_kur():
+    os.makedirs("static/yuklenen", exist_ok=True)
+    os.makedirs("yuklemeler", exist_ok=True)
+
     baglanti = baglan()
     baglanti.execute(
         """
@@ -58,6 +60,25 @@ def tablolari_kur():
         )
         """
     )
+    baglanti.execute(
+        """
+        CREATE TABLE IF NOT EXISTS oyunlar (
+            id INTEGER PRIMARY KEY,
+            ad TEXT,
+            aciklama TEXT,
+            fiyat INTEGER,
+            resim TEXT,
+            dosya TEXT
+        )
+        """
+    )
+    sayi = baglanti.execute("SELECT COUNT(*) FROM oyunlar").fetchone()[0]
+    if sayi == 0:
+        for oyun in BASLANGIC_OYUNLARI:
+            baglanti.execute(
+                "INSERT INTO oyunlar (ad, aciklama, fiyat, resim) VALUES (?, ?, ?, ?)",
+                oyun,
+            )
     baglanti.commit()
     baglanti.close()
 
@@ -65,32 +86,43 @@ def tablolari_kur():
 def verileri_sifirla():
     baglanti = baglan()
     baglanti.execute("DROP TABLE IF EXISTS kullanicilar")
+    baglanti.execute("DROP TABLE IF EXISTS oyunlar")
     baglanti.commit()
     baglanti.close()
     tablolari_kur()
 
 
+def oyunlari_getir():
+    baglanti = baglan()
+    oyunlar = baglanti.execute("SELECT * FROM oyunlar ORDER BY id").fetchall()
+    baglanti.close()
+    return oyunlar
+
+
 @app.get("/")
 def ana_sayfa():
-    return render_template("index.html", oyunlar=OYUNLAR)
+    return render_template("index.html", oyunlar=oyunlari_getir())
 
 
 @app.get("/arama")
 def arama():
     aranan = request.args.get("q", "").strip()
-    bulunanlar = []
-    for oyun in OYUNLAR:
-        if aranan.lower() in oyun["ad"].lower():
-            bulunanlar.append(oyun)
-    return render_template("arama.html", aranan=aranan, oyunlar=bulunanlar)
+    baglanti = baglan()
+    oyunlar = baglanti.execute(
+        "SELECT * FROM oyunlar WHERE ad LIKE ?", (f"%{aranan}%",)
+    ).fetchall()
+    baglanti.close()
+    return render_template("arama.html", aranan=aranan, oyunlar=oyunlar)
 
 
 @app.get("/oyun/<int:oyun_id>")
 def oyun_sayfasi(oyun_id):
-    for oyun in OYUNLAR:
-        if oyun["id"] == oyun_id:
-            return render_template("oyun.html", oyun=oyun)
-    return render_template("bulunamadi.html"), 404
+    baglanti = baglan()
+    oyun = baglanti.execute("SELECT * FROM oyunlar WHERE id = ?", (oyun_id,)).fetchone()
+    baglanti.close()
+    if oyun is None:
+        return render_template("bulunamadi.html"), 404
+    return render_template("oyun.html", oyun=oyun)
 
 
 @app.get("/kutuphanem")
@@ -116,21 +148,6 @@ def giris_formu():
 @app.get("/kayit")
 def kayit_formu():
     return render_template("kayit.html")
-
-
-@app.get("/yonetim")
-def yonetim():
-    return render_template("yonetim.html", oyunlar=OYUNLAR)
-
-
-@app.get("/oyun-ekle")
-def oyun_ekle_formu():
-    return render_template("oyun-ekle.html")
-
-
-@app.get("/oyun-sil")
-def oyun_sil_sayfasi():
-    return render_template("oyun-sil.html", oyunlar=OYUNLAR)
 
 
 @app.post("/kayit")
@@ -190,6 +207,102 @@ def giris_yap():
 def cikis():
     session.clear()
     return redirect(url_for("ana_sayfa"))
+
+
+def yonetici_degil():
+    return session.get("yonetici") != 1
+
+
+def uzanti_uygun(dosya, uzantilar):
+    if dosya is None or dosya.filename == "":
+        return True
+    return dosya.filename.lower().endswith(uzantilar)
+
+
+def form_hatasi(ad, aciklama, fiyat, resim, dosya):
+    if ad == "" or aciklama == "":
+        return "Oyun adı ve açıklama boş olamaz."
+    if not fiyat.isdecimal():
+        return "Fiyat 0 veya daha büyük bir sayı olmalı."
+    if not uzanti_uygun(resim, (".png", ".jpg", ".jpeg", ".webp")):
+        return "Resim png, jpg veya webp olmalı."
+    if not uzanti_uygun(dosya, (".zip",)):
+        return "Oyun dosyası zip olmalı."
+    return ""
+
+
+def resim_kaydet(resim):
+    if resim is None or resim.filename == "":
+        return ""
+    resim.save("static/yuklenen/" + resim.filename)
+    return "yuklenen/" + resim.filename
+
+
+def oyun_dosyasi_kaydet(dosya):
+    if dosya is None or dosya.filename == "":
+        return ""
+    dosya.save("yuklemeler/" + dosya.filename)
+    return dosya.filename
+
+
+@app.get("/yonetim")
+def yonetim():
+    if yonetici_degil():
+        return YETKI_YOK, 403
+    return render_template("yonetim.html", oyunlar=oyunlari_getir())
+
+
+@app.get("/oyun-ekle")
+def oyun_ekle_formu():
+    if yonetici_degil():
+        return YETKI_YOK, 403
+    return render_template("oyun-ekle.html")
+
+
+@app.post("/oyun-ekle")
+def oyun_ekle():
+    if yonetici_degil():
+        return YETKI_YOK, 403
+    ad = request.form.get("ad", "").strip()
+    aciklama = request.form.get("aciklama", "").strip()
+    fiyat = request.form.get("fiyat", "").strip()
+    resim = request.files.get("resim")
+    dosya = request.files.get("dosya")
+
+    hata = form_hatasi(ad, aciklama, fiyat, resim, dosya)
+    if hata:
+        return render_template("oyun-ekle.html", hata=hata), 400
+
+    resim_adi = resim_kaydet(resim)
+    dosya_adi = oyun_dosyasi_kaydet(dosya)
+    baglanti = baglan()
+    imlec = baglanti.execute(
+        "INSERT INTO oyunlar (ad, aciklama, fiyat, resim, dosya)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (ad, aciklama, int(fiyat), resim_adi, dosya_adi),
+    )
+    baglanti.commit()
+    yeni_id = imlec.lastrowid
+    baglanti.close()
+    return redirect(url_for("oyun_sayfasi", oyun_id=yeni_id))
+
+
+@app.get("/oyun-sil")
+def oyun_sil_sayfasi():
+    if yonetici_degil():
+        return YETKI_YOK, 403
+    return render_template("oyun-sil.html", oyunlar=oyunlari_getir())
+
+
+@app.post("/oyun/<int:oyun_id>/sil")
+def oyun_sil(oyun_id):
+    if yonetici_degil():
+        return YETKI_YOK, 403
+    baglanti = baglan()
+    baglanti.execute("DELETE FROM oyunlar WHERE id = ?", (oyun_id,))
+    baglanti.commit()
+    baglanti.close()
+    return redirect(url_for("oyun_sil_sayfasi"))
 
 
 if __name__ == "__main__":
