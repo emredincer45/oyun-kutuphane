@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block baslik %}{{ oyun.ad }}{% endblock %}
+
+{% block icerik %}
+<p><a href="{{ url_for('ana_sayfa') }}">← Oyunlara dön</a></p>
+
+<div class="detay">
+  {% if oyun.resim %}
+  <img class="gorsel" src="{{ url_for('static', filename=oyun.resim) }}" alt="">
+  {% else %}
+  <div class="gorsel kapaksiz">?</div>
+  {% endif %}
+  <div>
+    <h1>{{ oyun.ad }}</h1>
+    <p>{{ oyun.aciklama }}</p>
+    <p class="fiyat">{{ oyun.fiyat }} TL</p>
+    <button class="dugme" id="satin_al_tusu" type="button" disabled>Satın al</button>
+  </div>
+</div>
+{% endblock %}

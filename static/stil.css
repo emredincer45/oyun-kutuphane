@@ -1,0 +1,262 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: #0b111b;
+  color: white;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.alan {
+  width: 92%;
+  max-width: 1100px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+main {
+  min-height: 75vh;
+  padding-top: 26px;
+  padding-bottom: 46px;
+}
+
+a {
+  color: #84e8ce;
+}
+
+p {
+  color: #b4c4d7;
+}
+
+header {
+  border-bottom: 1px solid #2b3a4e;
+}
+
+.ust,
+nav,
+.oturum,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.ust {
+  min-height: 74px;
+  flex-wrap: wrap;
+}
+
+.ust a {
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.marka {
+  font-size: 20px;
+}
+
+.oturum {
+  margin-left: auto;
+}
+
+footer {
+  border-top: 1px solid #2b3a4e;
+  padding-top: 19px;
+  padding-bottom: 19px;
+  color: #b4c4d7;
+}
+
+footer span {
+  margin-right: auto;
+}
+
+.dugme {
+  display: inline-block;
+  padding: 10px 18px;
+  border: 1px solid #84e8ce;
+  border-radius: 7px;
+  background-color: #84e8ce;
+  color: #09221e;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 15px;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ust .dugme {
+  color: #09221e;
+}
+
+.ikincil,
+.ust .ikincil {
+  color: #84e8ce;
+  border-color: #39565c;
+  background-color: #14242d;
+}
+
+.dugme:disabled {
+  border-color: #273545;
+  background-color: #273545;
+  color: #bdcbd8;
+  cursor: not-allowed;
+}
+
+.hata {
+  color: #ffb7bb;
+}
+
+.bilgi,
+strong {
+  color: #84e8ce;
+}
+
+.vitrin {
+  margin-bottom: 32px;
+  padding: 50px 40px;
+  border: 1px solid #274251;
+  border-radius: 12px;
+  background-image:
+    linear-gradient(to right, #0c1c2a 30%, transparent 70%),
+    url("sis-hatti.webp");
+  background-position: right center;
+  background-size: cover;
+}
+
+.vitrin h1 {
+  margin: 0;
+  font-size: 56px;
+}
+
+.vitrin p {
+  max-width: 300px;
+}
+
+.baslik {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.arama {
+  display: flex;
+  gap: 7px;
+}
+
+.liste {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.oyun-karti {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: white;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.gorsel {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.kapaksiz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #1a2f3f;
+  font-size: 48px;
+}
+
+.detay {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.fiyat {
+  font-size: 24px;
+  color: #84e8ce;
+}
+
+.uyelik {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+.kapak {
+  width: 100%;
+  height: 480px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.dar {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+label {
+  display: block;
+  margin-bottom: 14px;
+}
+
+input,
+textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  margin-top: 5px;
+  border: 1px solid #3e5167;
+  border-radius: 7px;
+  background-color: #111c2a;
+  color: white;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 16px;
+}
+
+.arama input {
+  margin: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td,
+th {
+  padding: 10px 4px;
+  border-bottom: 1px solid #2b3a4e;
+  text-align: left;
+}
+
+@media (max-width: 800px) {
+  .liste {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .detay,
+  .uyelik {
+    grid-template-columns: 1fr;
+  }
+
+  .kapak {
+    height: 160px;
+  }
+}

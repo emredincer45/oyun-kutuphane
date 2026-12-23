@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block baslik %}Hesabım{% endblock %}
+
+{% block icerik %}
+<h1>Hesabım</h1>
+{% if session.get("kullanici_id") %}
+<p>Ad: {{ session.ad }}</p>
+<p>E-posta: {{ session.eposta }}</p>
+{% else %}
+<p>Hesabını görmek için <a href="{{ url_for('giris_formu') }}">giriş yap</a>.</p>
+{% endif %}
+{% endblock %}

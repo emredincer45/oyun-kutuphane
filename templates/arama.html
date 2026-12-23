@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block baslik %}Arama{% endblock %}
+
+{% block icerik %}
+<h1>Oyun ara</h1>
+<form class="arama" method="get" action="{{ url_for('arama') }}">
+  <input name="q" type="search" placeholder="Oyun adı ara" value="{{ aranan }}">
+  <button class="dugme" type="submit">Ara</button>
+</form>
+
+<p>{{ oyunlar|length }} oyun bulundu.</p>
+
+<div class="liste">
+  {% for oyun in oyunlar %}
+  <a class="oyun-karti" href="{{ url_for('oyun_sayfasi', oyun_id=oyun.id) }}">
+    {% if oyun.resim %}
+    <img class="gorsel" src="{{ url_for('static', filename=oyun.resim) }}" alt="">
+    {% else %}
+    <div class="gorsel kapaksiz">?</div>
+    {% endif %}
+    <span>{{ oyun.ad }}</span>
+    <strong>{{ oyun.fiyat }} TL</strong>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}
