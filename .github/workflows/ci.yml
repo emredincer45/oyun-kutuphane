@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Paketleri kur
+        run: python -m pip install -r requirements.txt
+
+      - name: Stil kontrolü
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
+      - name: Tarayıcıyı kur
+        run: python -m playwright install --with-deps chromium
+
+      - name: Uygulamayı başlat
+        run: |
+          python app.py &
+          sleep 5
+
+      - name: Testler
+        run: python -m pytest -v

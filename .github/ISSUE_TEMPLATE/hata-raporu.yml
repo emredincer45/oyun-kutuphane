@@ -1,0 +1,44 @@
+name: Hata raporu
+description: Uygulamada bulduğunuz bir hatayı bildirin.
+title: "[Hata] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Adımlar
+      description: Hatayı yeniden oluşturmak için ne yaptınız? Sırayla yazın.
+      placeholder: |
+        1. Ana sayfayı açın
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Beklenen
+      description: Ne olmalıydı?
+    validations:
+      required: true
+  - type: textarea
+    id: gerceklesen
+    attributes:
+      label: Gerçekleşen
+      description: Ne oldu? Hata mesajı varsa olduğu gibi yapıştırın.
+    validations:
+      required: true
+  - type: input
+    id: ortam
+    attributes:
+      label: Ortam
+      placeholder: "Chrome, Windows 11, commit 3f2a91c"
+  - type: dropdown
+    id: onem
+    attributes:
+      label: Önem
+      options:
+        - Düşük (görünüş, yazım)
+        - Orta (bir özellik yanlış çalışıyor)
+        - Yüksek (uygulama çöküyor ya da veri kayboluyor)
+    validations:
+      required: true
