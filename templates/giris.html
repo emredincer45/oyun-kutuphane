@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block baslik %}Giriş yap{% endblock %}
+
+{% block icerik %}
+<div class="uyelik">
+  <img class="kapak" src="{{ url_for('static', filename='sis.webp') }}" alt="">
+  <section>
+    <h1>Giriş yap</h1>
+    {% if request.args.get("yeni") %}
+    <p class="bilgi">Kayıt oldun, şimdi giriş yapabilirsin.</p>
+    {% endif %}
+    {% if hata %}
+    <p class="hata">{{ hata }}</p>
+    {% endif %}
+    <form method="post">
+      <label>E-posta <input name="eposta" type="email" value="{{ eposta }}" required></label>
+      <label>Şifre <input name="sifre" type="password" required></label>
+      <button class="dugme" type="submit">Giriş yap</button>
+    </form>
+    <p>Hesabın yok mu? <a href="{{ url_for('kayit_formu') }}">Kayıt ol</a></p>
+  </section>
+</div>
+{% endblock %}

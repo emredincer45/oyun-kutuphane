@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block icerik %}
+<section class="vitrin">
+  <h1>Sis Hattı</h1>
+  <p>Son tren çoktan kalktı. Peki istasyonun ışıklarını kim yaktı?</p>
+  <a class="dugme" href="{{ url_for('oyun_sayfasi', oyun_id=1) }}">Detayları gör</a>
+</section>
+
+<div class="baslik">
+  <h2>Tüm oyunlar</h2>
+  <form class="arama" method="get" action="{{ url_for('arama') }}">
+    <input name="q" type="search" placeholder="Oyun adı ara">
+    <button class="dugme ikincil" type="submit">Ara</button>
+  </form>
+</div>
+
+<div class="liste">
+  {% for oyun in oyunlar %}
+  <a class="oyun-karti" href="{{ url_for('oyun_sayfasi', oyun_id=oyun.id) }}">
+    {% if oyun.resim %}
+    <img class="gorsel" src="{{ url_for('static', filename=oyun.resim) }}" alt="">
+    {% else %}
+    <div class="gorsel kapaksiz">?</div>
+    {% endif %}
+    <span>{{ oyun.ad }}</span>
+    <strong>{{ oyun.fiyat }} TL</strong>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

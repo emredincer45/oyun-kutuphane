@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block baslik %}Oyun Kütüphanesi{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='stil.css') }}">
+</head>
+<body>
+  <header>
+    <div class="alan ust">
+      <a class="marka" href="{{ url_for('ana_sayfa') }}">Oyun Kütüphanesi</a>
+      <nav>
+        <a href="{{ url_for('ana_sayfa') }}">Oyunlar</a>
+        <a href="{{ url_for('arama') }}">Arama</a>
+        <a href="{{ url_for('kutuphanem') }}">Kütüphanem</a>
+        {% if session.get("yonetici") == 1 %}
+        <a href="{{ url_for('yonetim') }}">Yönetim</a>
+        {% endif %}
+      </nav>
+      <div class="oturum">
+        {% if session.get("kullanici_id") %}
+        <a href="{{ url_for('hesabim') }}">Hesabım ({{ session.ad }})</a>
+        <form method="post" action="{{ url_for('cikis') }}">
+          <button class="dugme ikincil" type="submit">Çıkış yap</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('giris_formu') }}">Giriş yap</a>
+        <a class="dugme" href="{{ url_for('kayit_formu') }}">Kayıt ol</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="alan">
+    {% block icerik %}{% endblock %}
+  </main>
+
+  <footer class="alan">
+    <span>Oyun Kütüphanesi</span>
+    <a href="{{ url_for('hakkinda') }}">Hakkında</a>
+  </footer>
+</body>
+</html>

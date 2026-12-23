@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{% block baslik %}Bulunamadı{% endblock %}
+
+{% block icerik %}
+<h1>Oyun bulunamadı</h1>
+<p><a href="{{ url_for('ana_sayfa') }}">Oyunlara dön</a></p>
+{% endblock %}
