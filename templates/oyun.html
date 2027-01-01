@@ -15,7 +15,11 @@
     <h1>{{ oyun.ad }}</h1>
     <p>{{ oyun.aciklama }}</p>
     <p class="fiyat">{{ oyun.fiyat }} TL</p>
+    {% if sahip %}
+    <a class="dugme" href="{{ url_for('indir', oyun_id=oyun.id) }}">İndir</a>
+    {% else %}
     <button class="dugme" id="satin_al_tusu" type="button" disabled>Satın al</button>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

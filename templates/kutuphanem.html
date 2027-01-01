@@ -4,6 +4,27 @@
 
 {% block icerik %}
 <h1>Kütüphanem</h1>
+{% if not session.get("kullanici_id") %}
+<p>Kütüphaneni görmek için <a href="{{ url_for('giris_formu') }}">giriş yap</a>.</p>
+{% elif not oyunlar %}
 <p>Kütüphanen şu an boş.</p>
 <p><a href="{{ url_for('ana_sayfa') }}">Oyunlara göz at</a></p>
+{% endif %}
+
+<div class="liste">
+  {% for oyun in oyunlar %}
+  <div class="oyun-karti">
+    {% if oyun.resim %}
+    <img class="gorsel" src="{{ url_for('static', filename=oyun.resim) }}" alt="">
+    {% else %}
+    <div class="gorsel kapaksiz">?</div>
+    {% endif %}
+    <a href="{{ url_for('oyun_sayfasi', oyun_id=oyun.id) }}">{{ oyun.ad }}</a>
+    <a class="dugme" href="{{ url_for('indir', oyun_id=oyun.id) }}">İndir</a>
+    <form method="post" action="{{ url_for('kutuphaneden_cikar', oyun_id=oyun.id) }}">
+      <button class="dugme ikincil" type="submit">Çıkar</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
 {% endblock %}
