@@ -84,6 +84,7 @@ footer span {
   font-family: "Segoe UI", sans-serif;
   font-size: 15px;
   font-weight: bold;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
 }

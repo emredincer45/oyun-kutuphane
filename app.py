@@ -1,7 +1,16 @@
 import os
 import sqlite3
+import time
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
@@ -72,6 +81,14 @@ def tablolari_kur():
         )
         """
     )
+    baglanti.execute(
+        """
+        CREATE TABLE IF NOT EXISTS kutuphane (
+            kullanici_id INTEGER,
+            oyun_id INTEGER
+        )
+        """
+    )
     sayi = baglanti.execute("SELECT COUNT(*) FROM oyunlar").fetchone()[0]
     if sayi == 0:
         for oyun in BASLANGIC_OYUNLARI:
@@ -87,6 +104,7 @@ def verileri_sifirla():
     baglanti = baglan()
     baglanti.execute("DROP TABLE IF EXISTS kullanicilar")
     baglanti.execute("DROP TABLE IF EXISTS oyunlar")
+    baglanti.execute("DROP TABLE IF EXISTS kutuphane")
     baglanti.commit()
     baglanti.close()
     tablolari_kur()
@@ -97,6 +115,35 @@ def oyunlari_getir():
     oyunlar = baglanti.execute("SELECT * FROM oyunlar ORDER BY id").fetchall()
     baglanti.close()
     return oyunlar
+
+
+def oyun_getir(oyun_id):
+    baglanti = baglan()
+    oyun = baglanti.execute("SELECT * FROM oyunlar WHERE id = ?", (oyun_id,)).fetchone()
+    baglanti.close()
+    return oyun
+
+
+def oyun_sahibi_mi(kullanici_id, oyun_id):
+    baglanti = baglan()
+    satir = baglanti.execute(
+        "SELECT * FROM kutuphane WHERE kullanici_id = ? AND oyun_id = ?",
+        (kullanici_id, oyun_id),
+    ).fetchone()
+    baglanti.close()
+    return satir is not None
+
+
+def kutuphaneye_ekle(kullanici_id, oyun_id):
+    if oyun_sahibi_mi(kullanici_id, oyun_id):
+        return
+    baglanti = baglan()
+    baglanti.execute(
+        "INSERT INTO kutuphane (kullanici_id, oyun_id) VALUES (?, ?)",
+        (kullanici_id, oyun_id),
+    )
+    baglanti.commit()
+    baglanti.close()
 
 
 @app.get("/")
@@ -117,17 +164,48 @@ def arama():
 
 @app.get("/oyun/<int:oyun_id>")
 def oyun_sayfasi(oyun_id):
-    baglanti = baglan()
-    oyun = baglanti.execute("SELECT * FROM oyunlar WHERE id = ?", (oyun_id,)).fetchone()
-    baglanti.close()
+    oyun = oyun_getir(oyun_id)
     if oyun is None:
         return render_template("bulunamadi.html"), 404
-    return render_template("oyun.html", oyun=oyun)
+    sahip = oyun_sahibi_mi(session.get("kullanici_id"), oyun_id)
+    return render_template("oyun.html", oyun=oyun, sahip=sahip)
 
 
 @app.get("/kutuphanem")
 def kutuphanem():
-    return render_template("kutuphanem.html")
+    baglanti = baglan()
+    satirlar = baglanti.execute(
+        "SELECT oyun_id FROM kutuphane WHERE kullanici_id = ?",
+        (session.get("kullanici_id"),),
+    ).fetchall()
+    baglanti.close()
+    oyunlar = []
+    for satir in satirlar:
+        oyunlar.append(oyun_getir(satir["oyun_id"]))
+    return render_template("kutuphanem.html", oyunlar=oyunlar)
+
+
+@app.post("/kutuphane/<int:oyun_id>/cikar")
+def kutuphaneden_cikar(oyun_id):
+    baglanti = baglan()
+    baglanti.execute(
+        "DELETE FROM kutuphane WHERE kullanici_id = ? AND oyun_id = ?",
+        (session.get("kullanici_id"), oyun_id),
+    )
+    baglanti.commit()
+    baglanti.close()
+    return redirect(url_for("kutuphanem"))
+
+
+@app.get("/indir/<int:oyun_id>")
+def indir(oyun_id):
+    if not oyun_sahibi_mi(session.get("kullanici_id"), oyun_id):
+        return "Bu oyunu satın almadın.", 403
+    oyun = oyun_getir(oyun_id)
+    if oyun["dosya"]:
+        return send_from_directory("yuklemeler", oyun["dosya"], as_attachment=True)
+    # hazır gelen oyunlarda dosya yok, kapak resmi iniyor
+    return send_from_directory("static", oyun["resim"], as_attachment=True)
 
 
 @app.get("/hesabim")
@@ -226,8 +304,8 @@ def form_hatasi(ad, aciklama, fiyat, resim, dosya):
         return "Fiyat 0 veya daha büyük bir sayı olmalı."
     if not uzanti_uygun(resim, (".png", ".jpg", ".jpeg", ".webp")):
         return "Resim png, jpg veya webp olmalı."
-    if not uzanti_uygun(dosya, (".zip",)):
-        return "Oyun dosyası zip olmalı."
+    if not uzanti_uygun(dosya, (".zip", ".jpg", ".jpeg", ".png", ".webp")):
+        return "Oyun dosyası zip veya resim olmalı."
     return ""
 
 
@@ -241,8 +319,10 @@ def resim_kaydet(resim):
 def oyun_dosyasi_kaydet(dosya):
     if dosya is None or dosya.filename == "":
         return ""
-    dosya.save("yuklemeler/" + dosya.filename)
-    return dosya.filename
+    # aynı adlı iki dosya karışmasın diye başına o anın zamanını ekliyoruz
+    dosya_adi = str(time.time_ns()) + "-" + dosya.filename
+    dosya.save("yuklemeler/" + dosya_adi)
+    return dosya_adi
 
 
 @app.get("/yonetim")
@@ -300,6 +380,7 @@ def oyun_sil(oyun_id):
         return YETKI_YOK, 403
     baglanti = baglan()
     baglanti.execute("DELETE FROM oyunlar WHERE id = ?", (oyun_id,))
+    baglanti.execute("DELETE FROM kutuphane WHERE oyun_id = ?", (oyun_id,))
     baglanti.commit()
     baglanti.close()
     return redirect(url_for("oyun_sil_sayfasi"))
