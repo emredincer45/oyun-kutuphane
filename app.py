@@ -13,9 +13,12 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from odeme import odeme_baslat, odeme_sorgula
+
 app = Flask(__name__)
-app.secret_key = "oyunkutuphanesi123"
+app.secret_key = os.environ.get("GIZLI_ANAHTAR", "oyunkutuphanesi123")
 app.config["VERITABANI"] = "oyun.db"
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 BASLANGIC_OYUNLARI = [
     (
@@ -208,6 +211,42 @@ def indir(oyun_id):
     return send_from_directory("static", oyun["resim"], as_attachment=True)
 
 
+@app.post("/oyun/<int:oyun_id>/satin-al")
+def satin_al(oyun_id):
+    kullanici_id = session.get("kullanici_id")
+    if kullanici_id is None:
+        return redirect(url_for("giris_formu"))
+    oyun = oyun_getir(oyun_id)
+    if oyun is None or oyun_sahibi_mi(kullanici_id, oyun_id):
+        return redirect(url_for("kutuphanem"))
+
+    donus_adresi = url_for("odeme_sonucu", _external=True)
+    sepet = f"{kullanici_id}-{oyun_id}"
+    sonuc = odeme_baslat(oyun, sepet, session["ad"], session["eposta"], donus_adresi)
+    if sonuc["status"] != "success":
+        print("iyzico hatası:", sonuc.get("errorMessage"))
+        return redirect(url_for("kutuphanem", odeme="hata"))
+    return redirect(sonuc["paymentPageUrl"])
+
+
+def odemeyi_isle(sonuc):
+    if sonuc.get("paymentStatus") != "SUCCESS":
+        return False
+    # sepet numarasını "üye-oyun" diye biz vermiştik, iyzico aynen geri yolluyor
+    kullanici_id, oyun_id = sonuc["basketId"].split("-")
+    kutuphaneye_ekle(int(kullanici_id), int(oyun_id))
+    return True
+
+
+@app.post("/odeme-sonucu")
+def odeme_sonucu():
+    # iyzico buraya sadece token yollar, sonucu iyzico'ya kendimiz soruyoruz
+    sonuc = odeme_sorgula(request.form.get("token", ""))
+    if odemeyi_isle(sonuc):
+        return redirect(url_for("kutuphanem", odeme="tamam"))
+    return redirect(url_for("kutuphanem", odeme="hata"))
+
+
 @app.get("/hesabim")
 def hesabim():
     return render_template("hesabim.html")
@@ -300,8 +339,8 @@ def uzanti_uygun(dosya, uzantilar):
 def form_hatasi(ad, aciklama, fiyat, resim, dosya):
     if ad == "" or aciklama == "":
         return "Oyun adı ve açıklama boş olamaz."
-    if not fiyat.isdecimal():
-        return "Fiyat 0 veya daha büyük bir sayı olmalı."
+    if not fiyat.isdecimal() or int(fiyat) == 0:
+        return "Fiyat 1 veya daha büyük bir sayı olmalı."
     if not uzanti_uygun(resim, (".png", ".jpg", ".jpeg", ".webp")):
         return "Resim png, jpg veya webp olmalı."
     if not uzanti_uygun(dosya, (".zip", ".jpg", ".jpeg", ".png", ".webp")):

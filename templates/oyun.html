@@ -17,8 +17,12 @@
     <p class="fiyat">{{ oyun.fiyat }} TL</p>
     {% if sahip %}
     <a class="dugme" href="{{ url_for('indir', oyun_id=oyun.id) }}">İndir</a>
+    {% elif session.get("kullanici_id") %}
+    <form method="post" action="{{ url_for('satin_al', oyun_id=oyun.id) }}">
+      <button class="dugme" id="satin_al_tusu" type="submit">Satın al</button>
+    </form>
     {% else %}
-    <button class="dugme" id="satin_al_tusu" type="button" disabled>Satın al</button>
+    <a class="dugme" href="{{ url_for('giris_formu') }}">Satın almak için giriş yap</a>
     {% endif %}
   </div>
 </div>

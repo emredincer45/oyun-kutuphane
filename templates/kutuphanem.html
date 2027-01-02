@@ -4,6 +4,12 @@
 
 {% block icerik %}
 <h1>Kütüphanem</h1>
+{% if request.args.get("odeme") == "tamam" %}
+<p class="bilgi">Ödeme alındı, oyun kütüphanende.</p>
+{% endif %}
+{% if request.args.get("odeme") == "hata" %}
+<p class="hata">Ödeme tamamlanamadı.</p>
+{% endif %}
 {% if not session.get("kullanici_id") %}
 <p>Kütüphaneni görmek için <a href="{{ url_for('giris_formu') }}">giriş yap</a>.</p>
 {% elif not oyunlar %}
