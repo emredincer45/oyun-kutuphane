@@ -207,7 +207,6 @@ def indir(oyun_id):
     oyun = oyun_getir(oyun_id)
     if oyun["dosya"]:
         return send_from_directory("yuklemeler", oyun["dosya"], as_attachment=True)
-    # hazır gelen oyunlarda dosya yok, kapak resmi iniyor
     return send_from_directory("static", oyun["resim"], as_attachment=True)
 
 
@@ -232,7 +231,6 @@ def satin_al(oyun_id):
 def odemeyi_isle(sonuc):
     if sonuc.get("paymentStatus") != "SUCCESS":
         return False
-    # sepet numarasını "üye-oyun" diye biz vermiştik, iyzico aynen geri yolluyor
     kullanici_id, oyun_id = sonuc["basketId"].split("-")
     kutuphaneye_ekle(int(kullanici_id), int(oyun_id))
     return True
@@ -240,7 +238,6 @@ def odemeyi_isle(sonuc):
 
 @app.post("/odeme-sonucu")
 def odeme_sonucu():
-    # iyzico buraya sadece token yollar, sonucu iyzico'ya kendimiz soruyoruz
     sonuc = odeme_sorgula(request.form.get("token", ""))
     if odemeyi_isle(sonuc):
         return redirect(url_for("kutuphanem", odeme="tamam"))
@@ -358,7 +355,6 @@ def resim_kaydet(resim):
 def oyun_dosyasi_kaydet(dosya):
     if dosya is None or dosya.filename == "":
         return ""
-    # aynı adlı iki dosya karışmasın diye başına o anın zamanını ekliyoruz
     dosya_adi = str(time.time_ns()) + "-" + dosya.filename
     dosya.save("yuklemeler/" + dosya_adi)
     return dosya_adi

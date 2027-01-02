@@ -4,19 +4,17 @@ import iyzipay
 
 
 def secenekler():
-    # anahtarlar.txt GitHub'a gitmez. 1. satır API anahtarı, 2. satır güvenlik anahtarı
     with open("anahtarlar.txt", encoding="utf-8") as dosya:
         api_anahtari, guvenlik_anahtari = dosya.read().split()
     return {
         "api_key": api_anahtari,
         "secret_key": guvenlik_anahtari,
-        "base_url": "sandbox-api.iyzipay.com",  # test sunucusu, gerçek para yok
+        "base_url": "sandbox-api.iyzipay.com",
     }
 
 
 def odeme_baslat(oyun, sepet, ad, eposta, donus_adresi):
     fiyat = str(oyun["fiyat"])
-    # sandbox olduğu için adres ve kimlik numarası uydurma
     adres = {
         "contactName": ad,
         "address": "Deneme adresi",

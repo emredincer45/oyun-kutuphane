@@ -3,9 +3,7 @@ __pycache__/
 .ruff_cache/
 .venv/
 
-# veritabani ve yuklenen dosyalar repoya gitmez
 *.db
-# iyzico anahtarları asla repoya girmez
 anahtarlar.txt
 static/yuklenen/
 yuklemeler/
